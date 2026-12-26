@@ -3,8 +3,10 @@
 .DEFAULT_GOAL := help
 SHELL := /usr/bin/env bash
 BUMP ?= patch
-# every tracked *.sh, and every tracked file whose FIRST line is a sh/bash shebang
-SHELLSCRIPTS := $(shell { git ls-files -z | xargs -0 awk 'FNR==1 && /^\#!\/(usr\/bin\/env )?(ba)?sh/ {print FILENAME}'; git ls-files '*.sh'; } | sort -u)
+# every tracked *.sh, and every tracked file whose FIRST line is a sh/bash shebang.
+# LC_ALL=C: awk reads a binary file's bytes as bytes; macOS's awk in a UTF-8
+# locale prints "towc: multibyte conversion failure" on a PNG's first line.
+SHELLSCRIPTS := $(shell { git ls-files -z | LC_ALL=C xargs -0 awk 'FNR==1 && /^\#!\/(usr\/bin\/env )?(ba)?sh/ {print FILENAME}'; git ls-files '*.sh'; } | sort -u)
 .PHONY: help install test lint format check build pypi-dist release push publish docs-check docs-import
 
 help:  ## this list
@@ -56,7 +58,7 @@ PYPI_README ?= python3 scripts/pypi_readme.py
 pypi-dist:  ## wheel + sdist from tag v<version>, README links pinned to it; the tag must be the same commit on PUBLIC_REMOTE
 	@set -euo pipefail; v="v$$(uv version --short)"; \
 	$(PYPI_README) tag-check --tag "$$v" --remote "$(PUBLIC_REMOTE)"; \
-	stage="$$(mktemp -d)"; trap 'rm -rf "$${stage:?}"' EXIT; \
+	t="$${TMPDIR:-/tmp}"; stage="$$(mktemp -d "$${t%/}/pypi-stage.XXXXXX")"; trap 'rm -rf "$${stage:?}"' EXIT; \
 	git archive "$$v" | tar -x -C "$$stage"; \
 	$(PYPI_README) rewrite --repo sessionkit/sessionkit --ref "$$v" --root "$$stage" "$$stage/README.md"; \
 	(cd "$$stage" && uv build --out-dir "$(CURDIR)/dist"); \

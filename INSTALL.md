@@ -1,4 +1,4 @@
-# Install: from a fresh Mac to an agent that hears you and speaks
+# Install: from a fresh computer to an agent that hears you and speaks
 
 **Status: DRAFT, alpha.** Every step is tagged **MEASURED** (it ran, on the machine
 and versions given), **NOT YET** (not run, or blocked), and **HUMAN** where you must type a
@@ -41,6 +41,17 @@ installed, and walked on a fresh Mac for a session started with `session start <
     source ~/.zshrc
     ```
 
+- On Linux, `apt` takes Homebrew's place (preliminary: Ubuntu 24.04 only). uv and
+  Claude Code are the same two lines there, and section 5's speech server is a smaller
+  one: `ears services install --only speech`, about 1 GB, kept up by your own systemd:
+
+  ```bash
+  sudo apt-get update
+  sudo apt-get install -y --no-install-recommends tmux ffmpeg notmuch jq git curl libportaudio2
+  ```
+
+  - **MEASURED** (a clean Ubuntu 24.04 on arm64): 34 seconds and 468 MB; the whole
+    one-line install, with the speech server, 97 seconds and 2.3 GB.
 - Claude Code, Anthropic's installer, about 13 seconds:
 
   ```bash
@@ -71,9 +82,11 @@ installed, and walked on a fresh Mac for a session started with `session start <
 
   - Then the speech server, then link the phone (section 6).
   - A call without Homebrew is the workaround case. This guide does not cover it.
-- About 8 GB free disk for everything the installer lists, the speech server
-  included. **MEASURED** (the one-line installer at 0.3.1, its whole list, on a fresh
-  macOS 27 VM with macOS's own updates off): the free disk went from 37 GiB to 29 GiB.
+- About 10 GB free disk for everything the installer lists, the speech server
+  included. **MEASURED** (the whole list, its models too, on a Mac with nothing on it,
+  macOS 27.2, 23 December 2026): 4.9 GB came down and 9.3 GB of disk went. The same list
+  at 0.3.1, on a fresh macOS 27 VM with macOS's own updates off, took the free disk from
+  37 GiB to 29 GiB.
   By parts: at least 2.1 GB free disk, plus about 3.9 GB for the speech-to-text server
   (section 5): its venv, 1.2 GB, and its models, 2.7 GB. The parts leave out tmux,
   ffmpeg and notmuch, which were not measured one by one.
@@ -148,10 +161,10 @@ uv cache, each line run on a fresh `--python 3.14` install, read in the tool's
   exit 1, and left the 3.14 install as it was.
 - `uv tool upgrade` has no `--refresh` on uv 0.13.4: it refuses that flag, exit 2.
 
-The kit asks for 0.4.0 or later of each of the five packages it needs: sessionmail,
+The kit asks for 0.5.0 or later of each of the five packages it needs: sessionmail,
 sessionphone, sessiontools, sessionview and sessionvoice. **MEASURED** (read-only against
 PyPI, when the kit asked for 0.3.2): the five were on PyPI, each at 0.3.2. Not yet
-measured at 0.4.0. This line installs the kit, its
+measured at 0.5.0. This line installs the kit, its
 five packages and settled, the Settings app, 63 packages in all, and 13 commands on your
 PATH: `sessionkit message pager memory session sessionphone sessionview ears ears-serve
 mouth talk sessionvoice-web settled`. sessionview's helpers are verbs of it, `sessionview config`,
@@ -179,7 +192,7 @@ the 280 MB. **MEASURED** (the 0.2.1 install, the files those 10 packages install
 re-measured on 0.3.0). Setting them up is section 6, which a fresh Mac has walked for a session started with
 `session start <name>`.
 
-**On Linux** (untested), the voice package needs the system PortAudio library
+**On Linux** (preliminary), the voice package needs the system PortAudio library
 (Debian and Ubuntu: `libportaudio2`). sessionvoice 0.3.0 depends on `sounddevice`,
 whose Linux wheel brings no PortAudio; its macOS and Windows wheels do (read on
 PyPI).
@@ -1464,13 +1477,16 @@ temporary home directory cannot point it at postfix).
 
 ## 6. Optional
 
-- **Your phone. HUMAN (an account on a public relay, the Delta Chat app, launchd,
-  Homebrew).** Phone calls are installed, and walked on a fresh Mac for a session
+- **Your phone. HUMAN (an account on a public relay, the VoiceMode or the Delta Chat
+  app, launchd, Homebrew).** Phone calls are installed, and walked on a fresh Mac for a session
   started with `session start <name>`. A plain `claude` session does not hear calls
   you make to it yet. Section 2's install already includes sessionphone and its calls
   packages, so there is nothing more to install from PyPI. Setting it up is sessionphone's: follow
   [its own docs](https://github.com/sessionkit/sessionphone). A call needs these, in
   this order: Homebrew, ffmpeg, the speech server on 8890, then the phone link.
+  - **Did the one line of section 2 install the kit, on a Mac or on Linux?** Then ffmpeg
+    and the speech server are there already, and Linux needs no Homebrew: go on at
+    "Then link the phone".
   - **Homebrew first**, from section 1.
   - **Then ffmpeg**, from Homebrew:
 
@@ -1501,6 +1517,19 @@ temporary home directory cannot point it at postfix).
       sessionphone setup --name NAME
       ```
 
+    - It prints an invite. The next command waits ten minutes for you to open that
+      invite in the app; the first who joins is the owner, and may call:
+
+      ```bash
+      sessionphone link
+      ```
+
+    - The last one keeps the agent answering, also after a restart of the computer:
+
+      ```bash
+      sessionphone bot install
+      ```
+
     **MEASURED** as `--dry-run` (sessionvoice 0.3.0 from PyPI, a temporary home
     directory, nothing on the port): `--only speech` would build the server's
     venv, load `dev.sessionkit.voice.mlx-audio` and fetch about 2.9 GB of
@@ -1515,8 +1544,8 @@ temporary home directory cannot point it at postfix).
   - **Two things decide whether its mail reaches your Claude.** The agent's box must
     exist, because the drop never makes one: `sessionkit setup` makes `claude`
     (section 5, step 4). And Claude must be started as that agent, with
-    `session start claude` (section 4), never a bare `claude`, which hears only its
-    own session's box.
+    `session start` or `session start claude` (section 4), never a bare `claude`, which
+    hears only its own session's box.
   - **The first call is silent for about a minute** while the speech server fetches
     its models (section 1).
   - **MEASURED** end to end, walked and passed (a fresh macOS 27 VM,

@@ -48,6 +48,22 @@ WORST: dict[object, str] = {
     "${BOLD}": "",
     "${RESET}": "",
     "${RED}": "",
+    # Which system: the Linux words are the longer ones, but for the one line
+    # --help ends on, and Linux's disk is the smaller.
+    "$THIS": "this computer",
+    "$UNCHECKED": "not macOS, or run as root",
+    "$SPEECH_WHAT": "speech server and the ears",
+    "$SPEECH_WHY": "left out: no systemd here",
+    "$DISK_GB": "10",
+    # Linux: its name is cut to LINUX_NAME_MAX, the processor is one of three.
+    ("check_linux", "${name:0:LINUX_NAME_MAX}"): "n" * 40,
+    ("check_linux", "${PRETTY_NAME:-}"): "",  # captured, for the line above
+    ("refuse_early_linux", "${ARCH:0:LINUX_NAME_MAX}"): "n" * 40,
+    "$ARCH": "aarch64",
+    ("check_apt_set", "$name"): "libportaudio2",
+    ("check_apt_set", "$icon"): "🔊",
+    # What apt says of its own fault: the child's to keep in its width.
+    ("install_apt", "$out"): "",
     # The checks.
     "${ver:-unknown}": "26.10.10",
     "$ARCH_WORDS": "Apple silicon",
@@ -56,9 +72,9 @@ WORST: dict[object, str] = {
     "$(version_of uv)": ", " + VERSION,
     "$(version_of claude)": ", " + VERSION,
     # BREW_SET's longest name, and its icon.
-    ("check_all", "$name"): "notmuch",
-    ("check_all", "$icon"): "📨",
-    ("check_all", '${out#"$name "}'): VERSION + "_10",
+    ("check_brew_set", "$name"): "notmuch",
+    ("check_brew_set", "$icon"): "📨",
+    ("check_brew_set", '${out#"$name "}'): VERSION + "_10",
     "${out#sessionkit v}": VERSION,
     # The plugin versions row: one split, as the row prints each on its own line.
     ("check_plugin_versions", "$split"): (
@@ -96,6 +112,7 @@ WORST: dict[object, str] = {
     # Stated worst case: an unknown option of 30 characters.
     ("parse_args", "$1"): "--an-unknown-option-30-chars-x",
     "$2": "notmuch",
+    ("remedy", "$2"): "libportaudio2",
     # Why the hooks are left: the longest the script sets. Under check_hooks
     # and nothing_to_do only the checks set it, so only the no-verb words.
     "$HOOKS_WHY": "pager settings hooks on refused (exit 255)",
@@ -109,6 +126,9 @@ WORST: dict[object, str] = {
     "$LAUNCH_CMD": "session start claude",
 }
 
+# What is missing is at its longest when all of the set is.
+MISSING_OF = {"MISSING_SET": "BREW_SET", "MISSING_APT": "APT_SET"}
+
 # Functions whose output is captured, never printed as a line of its own.
 HELPERS = {
     "say",
@@ -118,6 +138,7 @@ HELPERS = {
     "join_and",
     "duration",
     "find_tool",
+    "find_pager",
     "zprofile_path",
     "version_of",
     "full_command_name",
@@ -270,8 +291,8 @@ class Script:
                 return self.expand(func, _quoted(arg, 0)[0])
             return self.expand(func, arg)
         m = re.fullmatch(r'join_and "\$\{(\w+)\[@\]\}"', inner)
-        if m and m.group(1) == "MISSING_SET":
-            names = self.arrays["BREW_SET"]
+        if m and m.group(1) in MISSING_OF:
+            names = self.arrays[MISSING_OF[m.group(1)]]
             return ", ".join(names[:-1]) + " and " + names[-1]
         raise Unbounded(f"{func}: {text}")
 
@@ -302,8 +323,8 @@ class Script:
                     out.append(self._cut(func, *cut.groups()))
                 elif m:
                     out.append(self._var(func, m.group(1), text))
-                elif a and a.group(1) == "MISSING_SET":
-                    out.append(" ".join(self.arrays["BREW_SET"]))
+                elif a and a.group(1) in MISSING_OF:
+                    out.append(" ".join(self.arrays[MISSING_OF[a.group(1)]]))
                 elif a and a.group(1) in self.arrays:
                     out.append(" ".join(self.arrays[a.group(1)]))
                 else:

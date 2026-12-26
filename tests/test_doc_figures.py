@@ -4,8 +4,9 @@
   packages the kit asks for. pyproject.toml is where that is set, so a floor
   bump that leaves the doc behind fails here.
 - The disk figure: INSTALL.md section 1 says how much free disk the whole
-  install takes, and install.sh checks the Mac against DISK_NEED_GB. The two
-  are one measurement, so they must say the same number.
+  install takes, site/index.html says it to a visitor, and install.sh checks
+  the Mac against DISK_NEED_GB. The three are one measurement, so they must
+  say the same number.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from packaging.requirements import Requirement
 
 ROOT = Path(__file__).resolve().parent.parent
 INSTALL_DOC = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
+SITE = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
 INSTALL_SH = (ROOT / "install.sh").read_text(encoding="utf-8")
 PYPROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 
@@ -27,6 +29,7 @@ FLOOR_SENTENCE = re.compile(
     r"The kit asks for (\d+\.\d+\.\d+) or later of each of the five packages it needs"
 )
 DISK_SENTENCE = re.compile(r"About (\d+) GB free disk for everything the installer lists")
+SITE_DISK = re.compile(r"(\d+) GB")
 DISK_NEED = re.compile(r"^DISK_NEED_GB=(\d+)$", re.MULTILINE)
 
 
@@ -101,6 +104,12 @@ def test_install_sh_checks_the_disk_figure_install_states():
     (need,) = DISK_NEED.findall(INSTALL_SH)
     assert stated_disk(_section(1)) == [need]
     assert stated_disk(INSTALL_DOC) == [need]
+
+
+def test_the_website_states_the_disk_figure_install_sh_checks():
+    # Every GB on the page, so a second figure ("or 6 GB if ...") is caught too.
+    (need,) = DISK_NEED.findall(INSTALL_SH)
+    assert SITE_DISK.findall(_flat(SITE)) == [need]
 
 
 def test_the_disk_tie_fails_when_install_sh_moves_alone():

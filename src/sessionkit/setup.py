@@ -55,6 +55,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -870,7 +871,13 @@ def wake_services_running(environ: Mapping[str, str]) -> bool:
 
 
 def wake_waiting_line(name: str) -> str:
-    """The wake seat's line when it was added but nothing listens yet."""
+    """The wake seat's line when it was added but nothing listens yet. The
+    ears' services are launchd's, so on Linux it names no step to take."""
+    if sys.platform.startswith("linux"):
+        return (
+            f'Wake seat {name!r} added: saying "hey {name}" in the room wakes it '
+            "on a Mac only, for now. Here, write to it or call it."
+        )
     step = EARS_SERVICES_STEP.format(name=name)
     return (
         f'Wake seat {name!r} added: "hey {name}" wakes it once the ears\' '

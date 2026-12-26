@@ -71,7 +71,7 @@ SPEECH_PROBE_URL = "http://127.0.0.1:8890/v1/models"
 INSTALL_VERB = re.compile(
     r"^(curl (?!.* http://127\.0\.0\.1:8890/v1/models$)|installer |brew install|uv tool install|claude plugin marketplace add|"
     r"claude plugin install|ears install|ears services install|sessionkit setup$|"
-    r"pager settings hooks on$)"
+    r"pager settings hooks on$|sudo (?!-n true$)|apt-get )"
 )
 
 
@@ -236,6 +236,9 @@ exit 0
     done
     printf '  %-12s  %s\\n' settled "$(cat "$S/pkg_ver.settled" 2>/dev/null || echo 0.1.0)" ;;
   "setup --dry-run")
+    # As the real one, which runs the kit's other commands by name: with their
+    # folder off the PATH it exits 1.
+    command -v sessionkit >/dev/null || { echo "session agent default did not answer"; exit 1; }
     if [ -f "$S/setup_dry_rc" ]; then echo "TODO notmuch: index the mail"; exit "$(cat "$S/setup_dry_rc")"; fi
     [ -f "$S/setup" ] && exit 0
     echo "TODO operator: make the box"; exit 1 ;;
@@ -264,7 +267,10 @@ esac
     if [ -f "$S/ears_model" ]; then echo "silero    ok: /cache/silero_vad.onnx"; else echo "silero    no model: ears install"; fi ;;
   install) touch "$S/ears_model"; echo done ;;
   "services status")
-    if [ -f "$S/port_foreign" ]; then
+    if [ -f "$S/jobs_not_loaded" ]; then
+      # A user not logged in at the screen: launchd took none of the jobs, another user's server answers.
+      printf 'mouth  installed, NOT loaded\\nkeeper installed, NOT loaded\\nmail   installed, NOT loaded\\nspeech mlx-audio on :8890, holder unknown: lsof does not see it\\n'
+    elif [ -f "$S/port_foreign" ]; then
       # Something that is not mlx-audio holds the port (ears' own words).
       printf 'mouth  running, pid 11\\nkeeper running, pid 12\\nmail   running, pid 13\\nspeech :8890 held by something that is NOT mlx-audio: cupsd (pid 4242); the ears cannot hear through it\\n'
     elif [ -f "$S/speech" ]; then
@@ -405,6 +411,7 @@ class FakeMac:
         self.extra_env: dict[str, str] = {}
         self.brew_on_path = False
         self.local_bin_on_path = False
+        self.system_path = SYSTEM_PATH
         for d in (self.home, self.state):
             d.mkdir(parents=True)
         for name, text in SYSTEM_STUBS.items():
@@ -479,7 +486,7 @@ class FakeMac:
             path.append(str(self.brew_dir))
         if self.local_bin_on_path:
             path.append(str(self.home / ".local" / "bin"))
-        path.append(SYSTEM_PATH)
+        path.append(self.system_path)
         env = {
             "HOME": str(self.home),
             "PATH": ":".join(path),

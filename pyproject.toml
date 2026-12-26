@@ -1,6 +1,6 @@
 [project]
 name = "sessionkit"
-version = "0.4.0"
+version = "0.5.0"
 description = "Session Kit gives your Claude Code sessions voice, mail, a phone line and a tmux sidebar, in one install."
 readme = "README.md"
 license = "AGPL-3.0-or-later"
@@ -14,13 +14,13 @@ requires-python = ">=3.11,<3.15"
 # with the family's 0.3.0, so it needs every family package at 0.3.0 or
 # later, and PyPI's 0.0.1 name placeholders and the 0.1.0 alphas must never
 # satisfy these.
-# Within the 0.4.0 floor below, `sessionkit setup` asks sessiontools for
+# Within the 0.5.0 floor below, `sessionkit setup` asks sessiontools for
 # `session agent default`, and INSTALL.md describes sessionmail's one-run
 # mail setup. Setup also asks sessiontools for the agents folder with
 # `session path agent --config --json`.
 # That verb ships in sessiontools 0.3.3, below the floor; with a sessiontools
 # that lacks it, setup writes no agent file and says so.
-# All five are floored at 0.4.0 or later: the family is released together, and
+# All five are floored at 0.5.0 or later: the family is released together, and
 # an older copy of one package beside the others splits its state between the
 # old and new folders.
 # sessionview from 0.4.0 has its helpers as verbs, and the kit links
@@ -40,11 +40,11 @@ requires-python = ">=3.11,<3.15"
 # uv.lock drift from it.
 dependencies = [
     "click>=8.1",
-    "sessionmail>=0.4.0",
-    "sessiontools>=0.4.0",
-    "sessionphone[media]>=0.4.0",
-    "sessionview>=0.4.0",
-    "sessionvoice[capture]>=0.4.0",
+    "sessionmail>=0.5.0",
+    "sessiontools>=0.5.0",
+    "sessionphone[media]>=0.5.0",
+    "sessionview>=0.5.0",
+    "sessionvoice[capture]>=0.5.0",
     "settled[kit]>=0.1.0",
 ]
 
@@ -110,7 +110,7 @@ sessionvoice-web = "talk.web:main"
 settled = "settled.cli:main"
 
 [build-system]
-requires = ["uv_build>=0.11.9,<0.12.0"]
+requires = ["uv_build>=0.11.9,<0.14.0"]
 build-backend = "uv_build"
 
 [dependency-groups]

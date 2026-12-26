@@ -162,16 +162,16 @@ def test_sessionview_alone_is_on_the_path_its_helpers_are_not() -> None:
 
 
 def test_sessionview_is_floored_where_its_helpers_are_verbs() -> None:
-    # sessionview before 0.4.0 types `sessionview-messages` into its messages
+    # sessionview before 0.4.0 typed `sessionview-messages` into its messages
     # tab, a command the kit no longer links: floor it where the helpers are verbs.
     from packaging.requirements import Requirement
     from packaging.version import Version
 
     deps = [Requirement(d) for d in _pyproject()["project"]["dependencies"]]
     view = next(r for r in deps if r.name == "sessionview")
-    assert view.specifier == ">=0.4.0", str(view.specifier)
-    assert not view.specifier.contains(Version("0.3.3"))
-    assert view.specifier.contains(Version("0.4.0"))
+    assert view.specifier == ">=0.5.0", str(view.specifier)
+    assert not view.specifier.contains(Version("0.4.0"))
+    assert view.specifier.contains(Version("0.5.0"))
 
 
 def test_the_kit_installs_exactly_these_commands() -> None:

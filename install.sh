@@ -9,8 +9,9 @@
 # checks, prints the command that adds each missing thing, installs nothing
 # and asks nothing. The question reads /dev/tty, never stdin: under
 # `curl | bash`, stdin is the rest of this script. With no terminal it refuses
-# unless --yes is given. It never runs sudo: Homebrew's own installer is the one
-# step that asks for a password, and it runs first, after the yes.
+# unless --yes is given. On a Mac it never runs sudo: Homebrew's own installer is
+# the one step that asks for a password, and it runs first, after the yes. On
+# Linux that one step is apt, and it is the only one with sudo.
 #
 # Written for the bash a fresh Mac has (3.2): no associative arrays.
 # The whole script is functions, and its last line calls main, so a download
@@ -30,6 +31,8 @@ SPEECH_DEFAULT=yes
 # speech server, the mouth, the keeper and the mail job, with the seat that
 # speaking wakes. One place, so a change to the command is one line.
 SPEECH_ARGV=(services install --agent claude)
+# On Linux it is the speech server alone, kept up by the account's systemd.
+LINUX_SPEECH_ARGV=(services install --only speech)
 SPEECH_PORT=8890
 # --check asks the speech server itself, on its port: the check
 # docs/troubleshooting.md gives a reader.
@@ -61,6 +64,20 @@ PLUGIN=sessionkit@sessionkit
 # are cli.FAMILY, in its order (tests/test_install_sh.py holds them to it).
 KIT_PLUGINS=(sessionkit sessionmail sessiontools sessionphone sessionview sessionvoice)
 BREW_SET=(tmux ffmpeg notmuch)
+# On Linux apt brings the same three and four more: jq, git (the plugins come by
+# it), curl (whoever came here by wget may have none), and PortAudio, which the
+# voice package's wheel for Linux does not bring. The last is a library: it is
+# asked of ldconfig, by its path, since a plain user on Debian has no /sbin in
+# his PATH.
+APT_SET=(tmux ffmpeg notmuch jq git curl libportaudio2)
+LDCONFIG=/sbin/ldconfig
+# What they only recommend is a third of the disk, icons and a desktop's parts.
+APT_INSTALL=(install -y --no-install-recommends)
+# A new Ubuntu runs an apt of its own for some minutes: how long ours waits.
+APT_WAIT_S=300
+OS_RELEASE=/etc/os-release
+# A Linux names itself as it likes: cut to the room its line leaves.
+LINUX_NAME_MAX=40
 # Every line it prints fits in 76 columns (tests/test_install_sh.py). Two come
 # from outside: a port holder's name, as ps gives it, is cut to the room its
 # lines leave; the first line of a refusal from pager is folded to fit.
@@ -69,10 +86,12 @@ HOOKS_ERR_WIDTH=72
 SETUP_STEP_WIDTH=72
 # Where Homebrew lives: Apple silicon first, then Intel.
 BREW_PATHS=(/opt/homebrew/bin/brew /usr/local/bin/brew)
-# The whole list took about 8 GB of disk on a fresh macOS VM, speech server
-# included: its free disk went from 37 GiB to 29 GiB (INSTALL.md section 1).
+# The whole list took 9.3 GB of disk on a fresh Mac, speech server and its
+# models included (INSTALL.md section 1); 10 leaves a little over.
 # warn_disk compares in GiB, as df gives it.
-DISK_NEED_GB=8
+DISK_NEED_GB=10
+# The same list on a fresh Ubuntu 24.04, its smaller speech server included.
+LINUX_DISK_NEED_GB=4
 
 SCRIPT_URL=https://sessionkit.ai/install.sh
 # The step-by-step guide is INSTALL.md at the top of this repository.
@@ -139,9 +158,19 @@ duration() {
 }
 
 usage() {
+    local here="this Mac"
+    # The one place that runs no command: bash itself knows the system too.
+    if [[ "$OSTYPE" == linux* ]]; then SYSTEM=Linux; else SYSTEM=""; fi
+    system_words
+    if on_linux; then
+        say "Session Kit's installer: it checks this computer, lists what it will"
+        say "install, and asks before it installs anything."
+        here="it"
+    else
+        say "Session Kit's installer: it checks this Mac, lists what it will install, and"
+        say "asks before it installs anything."
+    fi
     cat <<EOF
-Session Kit's installer: it checks this Mac, lists what it will install, and
-asks before it installs anything.
 
 Usage:
     curl -fsSL $SCRIPT_URL | bash
@@ -151,8 +180,8 @@ Usage:
 Options:
     -y, --yes      install without the question (the list is still printed)
     --dry-run      print the checks and the list, install nothing
-    --no-speech    leave the speech server and the ears out of the list
-    --check        check this Mac: what is missing, and the command that
+    --no-speech    leave the $SPEECH_WHAT out of the list
+    --check        check $here: what is missing, and the command that
                    adds each one. It installs nothing and asks nothing:
         curl -fsSL $SCRIPT_URL | bash -s -- --check
     -h, --help     this help
@@ -160,7 +189,7 @@ Options:
 Exits: 0 installed, nothing to do, or a dry run; 1 a step failed; 2 usage;
 3 refused before installing; 4 you said no.
 With --check: 0 nothing is missing; 1 something is missing; 2 usage;
-3 this Mac cannot be checked (not macOS, or run as root).
+3 $THIS cannot be checked ($UNCHECKED).
 
 Step by step instead: INSTALL.md, at
     $REPO_URL
@@ -199,6 +228,26 @@ parse_args() {
     fi
 }
 
+# --- Which system ---------------------------------------------------------------
+
+# Read once, and first: the words differ by it, and so do the steps. The ears
+# are launchd's so far, so on Linux the speech step is the speech server alone.
+read_system() {
+    SYSTEM=$(uname -s 2>/dev/null)
+    system_words
+}
+
+system_words() {
+    THIS="this Mac" DISK_GB=$DISK_NEED_GB UNCHECKED="not macOS, or run as root"
+    SPEECH_WHAT="speech server and the ears" SPEECH_WHY="left out: --no-speech"
+    if on_linux; then
+        THIS="this computer" DISK_GB=$LINUX_DISK_NEED_GB UNCHECKED="run as root"
+        SPEECH_WHAT="speech server" SPEECH_ARGV=("${LINUX_SPEECH_ARGV[@]}")
+    fi
+}
+
+on_linux() { [[ "$SYSTEM" == Linux ]]; }
+
 # --- Small probes ---------------------------------------------------------------
 
 tty_available() { (exec </dev/tty) 2>/dev/null; }
@@ -216,6 +265,16 @@ find_tool() {
     p=$(command -v "$1" 2>/dev/null) && { printf '%s' "$p"; return 0; }
     [[ -x "$HOME/.local/bin/$1" ]] && { printf '%s' "$HOME/.local/bin/$1"; return 0; }
     return 1
+}
+
+# The kit's pager. Debian and Ubuntu have a `pager` of their own, a door to
+# less, so on Linux it is the one beside the kit's own command.
+find_pager() {
+    local sk
+    on_linux || { find_tool pager; return; }
+    sk=$(find_tool sessionkit) || return 1
+    [[ -x "${sk%/*}/pager" ]] || return 1
+    printf '%s' "${sk%/*}/pager"
 }
 
 zprofile_path() { printf '%s' "${ZDOTDIR:-$HOME}/.zprofile"; }
@@ -249,9 +308,13 @@ uv_rc_files() {
 # --- Refusals before the checks ----------------------------------------------
 
 refuse_early() {
-    if [[ "$(uname -s 2>/dev/null)" != Darwin ]]; then
-        say "🛑 Session Kit's installer is for macOS. On Linux, which is untested,"
-        say "go step by step with INSTALL.md, at:"
+    if on_linux; then
+        refuse_early_linux
+        return 0
+    fi
+    if [[ "$SYSTEM" != Darwin ]]; then
+        say "🛑 Session Kit's installer is for macOS and Linux. Anywhere else, which is"
+        say "untested, go step by step with INSTALL.md, at:"
         say "    $REPO_URL"
         exit "$EXIT_REFUSED"
     fi
@@ -262,12 +325,38 @@ refuse_early() {
     fi
 }
 
+# Root is refused, as on a Mac. By sudo, the kit would be root's in the home of
+# somebody else. On a rented server root may be the only account there is, and
+# there setup ends without an operator (measured): it gets the line that makes
+# one. A plain user that sudo made (sudo -iu NAME) is that user, and goes on.
+refuse_early_linux() {
+    if [[ "$(id -u 2>/dev/null)" == 0 ]]; then
+        if [[ -n "${SUDO_USER:-}" ]]; then
+            say "🛑 Run this as yourself, without sudo."
+            say "The one step that needs your password asks for it itself."
+        else
+            say "🛑 Run this as yourself, not as root: the kit lives in one person's"
+            say "account. If there is none yet, make one that may use sudo:"
+            say "    adduser NAME && adduser NAME sudo"
+            say "Then sign in as NAME and run this again."
+        fi
+        exit "$EXIT_REFUSED"
+    fi
+    ARCH=$(uname -m 2>/dev/null)
+    case "$ARCH" in
+        x86_64 | aarch64 | arm64) ;;
+        *)
+            say "🛑 Session Kit needs a 64-bit Intel, AMD or ARM processor, and this"
+            say "one says it is: ${ARCH:0:LINUX_NAME_MAX}"
+            exit "$EXIT_REFUSED"
+            ;;
+    esac
+}
+
 # --- The checks: each is read-only, and none installs -----------------------
 
-check_all() {
-    MISSING_ROWS=0
-    [[ "$CHECK" == yes ]] || say "🔍 ${BOLD}Checking this Mac${RESET}"
-
+# The Mac's own rows: macOS, the administrator, Homebrew.
+check_mac() {
     local ver arch
     ver=$(sw_vers -productVersion 2>/dev/null)
     arch=$(uname -m 2>/dev/null)
@@ -278,7 +367,7 @@ check_all() {
     fi
     say "🍎 macOS: ${ver:-unknown} on $ARCH_WORDS"
 
-    if id -Gn 2>/dev/null | tr ' ' '\n' | grep -qx admin; then
+    if [[ " $(id -Gn 2>/dev/null) " == *" admin "* ]]; then
         ADMIN=yes
     else
         ADMIN=no
@@ -305,23 +394,19 @@ check_all() {
     esac
     check_row homebrew
     check_row brewpath
+}
 
-    UV=$(find_tool uv) || UV=""
-    if [[ -n "$UV" ]]; then
-        say "🐍 uv: $(found found)$(version_of uv)"
-    else
-        say "🐍 uv: $(missing missing)"
-    fi
-    check_row uv
+# Linux's own row. The file is the system's, and made to be read by a shell.
+check_linux() {
+    local name
+    # shellcheck source=/dev/null
+    name=$(. "$OS_RELEASE" 2>/dev/null && printf '%s' "${PRETTY_NAME:-}")
+    [[ -n "$name" ]] || name="a version it does not name"
+    say "🐧 Linux: ${name:0:LINUX_NAME_MAX} on $ARCH"
+}
 
-    CLAUDE=$(find_tool claude) || CLAUDE=""
-    if [[ -n "$CLAUDE" ]]; then
-        say "🤖 Claude Code: $(found found)$(version_of claude)"
-    else
-        say "🤖 Claude Code: $(missing missing)"
-    fi
-    check_row claude
-
+# tmux, ffmpeg and notmuch on a Mac.
+check_brew_set() {
     # tmux, ffmpeg and notmuch: Homebrew's own answer first, then the PATH.
     # Read brew's output, not its exit: it can print the version and still
     # exit 1 when it cannot write its own cache.
@@ -354,7 +439,69 @@ check_all() {
             fi
         fi
     done
+}
 
+# The same three and the rest of APT_SET on Linux, whoever put them there.
+check_apt_set() {
+    local name icon libs
+    libs=$("$LDCONFIG" -p 2>/dev/null </dev/null)
+    for name in "${APT_SET[@]}"; do
+        case "$name" in
+            tmux) icon="🪟" ;;
+            ffmpeg) icon="🎧" ;;
+            notmuch) icon="📨" ;;
+            jq) icon="🧾" ;;
+            git) icon="🌿" ;;
+            curl) icon="🌐" ;;
+            *) icon="🔊" ;;
+        esac
+        if [[ "$name" == libportaudio2 ]]; then
+            grep -q 'libportaudio\.so\.2' <<<"$libs"
+        else
+            command -v "$name" >/dev/null 2>&1
+        fi
+        # shellcheck disable=SC2181 # the answer of whichever was asked
+        if (($? == 0)); then
+            say "$icon $name: $(found found)"
+            continue
+        fi
+        say "$icon $name: $(missing missing)"
+        MISSING_APT+=("$name")
+        if [[ "$CHECK" == yes ]]; then
+            MISSING_ROWS=$((MISSING_ROWS + 1))
+            remedy apt "$name"
+        fi
+    done
+}
+
+check_all() {
+    MISSING_ROWS=0
+    [[ "$CHECK" == yes ]] || say "🔍 ${BOLD}Checking $THIS${RESET}"
+
+    # What is not on this system is not missing on it.
+    BREW="" BREW_STATE=none MISSING_SET=() MISSING_APT=()
+    SPEECH_HERE=no PORT_HOLDER="" SERVER_MISSING=no
+    if on_linux; then check_linux; else check_mac; fi
+
+    UV=$(find_tool uv) || UV=""
+    if [[ -n "$UV" ]]; then
+        say "🐍 uv: $(found found)$(version_of uv)"
+    else
+        say "🐍 uv: $(missing missing)"
+    fi
+    check_row uv
+
+    CLAUDE=$(find_tool claude) || CLAUDE=""
+    if [[ -n "$CLAUDE" ]]; then
+        say "🤖 Claude Code: $(found found)$(version_of claude)"
+    else
+        say "🤖 Claude Code: $(missing missing)"
+    fi
+    check_row claude
+
+    if on_linux; then check_apt_set; else check_brew_set; fi
+
+    local out
     KIT=no
     if [[ -n "$UV" ]]; then
         out=$("$UV" tool list 2>/dev/null </dev/null | grep '^sessionkit v' | head -1)
@@ -367,11 +514,13 @@ check_all() {
     check_row kit
 
     # Setup is done when its dry run exits 0. Any other exit puts it in the list.
+    # It runs the kit's other commands by name, so their folder is on its PATH:
+    # the terminal that ran this script before does not have it yet.
     SETUP=no
     SK=$(find_tool sessionkit) || SK=""
     local rc=1
     if [[ "$KIT" == yes && -n "$SK" ]]; then
-        "$SK" setup --dry-run >/dev/null 2>&1 </dev/null
+        PATH="$HOME/.local/bin:$PATH" "$SK" setup --dry-run >/dev/null 2>&1 </dev/null
         rc=$?
     fi
     SETUP_RC=$rc
@@ -387,7 +536,7 @@ check_all() {
     check_hooks
 
     PLUGINS=no
-    if [[ -n "$CLAUDE" ]] && "$CLAUDE" plugin list 2>/dev/null </dev/null | grep -q "$PLUGIN"; then
+    if [[ -n "$CLAUDE" ]] && grep -q "$PLUGIN" <<<"$("$CLAUDE" plugin list 2>/dev/null </dev/null)"; then
         PLUGINS=yes
     fi
     if [[ "$PLUGINS" == yes ]]; then
@@ -401,7 +550,7 @@ check_all() {
     # Ask the tool, not the path, so a move of its model folder does not break this.
     EARS=$(find_tool ears) || EARS=""
     EARS_MODEL=no
-    if [[ -n "$EARS" ]] && "$EARS" backends 2>/dev/null </dev/null | grep -qE '^silero +ok'; then
+    if [[ -n "$EARS" ]] && grep -qE '^silero +ok' <<<"$("$EARS" backends 2>/dev/null </dev/null)"; then
         EARS_MODEL=yes
     fi
     if [[ "$EARS_MODEL" == yes ]]; then
@@ -435,7 +584,7 @@ check_hooks() {
     # every step after the checks would inherit what was put in it.
     local what="📬 Mail hooks (so a seat hears mail while idle)" rc mail_pager
     HOOKS=nopager
-    mail_pager=$(find_tool pager) || mail_pager=""
+    mail_pager=$(find_pager) || mail_pager=""
     if [[ -n "$mail_pager" ]] && hooks_verb "$mail_pager"; then
         "$mail_pager" settings hooks >/dev/null 2>&1 </dev/null
         rc=$?
@@ -567,15 +716,18 @@ version_of() {
 # The speech server and the ears are here when `ears services status` shows the
 # mouth, the keeper and the mail job installed, and mlx-audio serving the port.
 check_speech() {
-    SPEECH_HERE=no
+    if on_linux; then
+        check_speech_linux
+        return 0
+    fi
     local out
     if [[ -n "$EARS" ]]; then
         out=$("$EARS" services status 2>/dev/null </dev/null)
-        if printf '%s\n' "$out" | grep -qE '^mouth ' &&
-            printf '%s\n' "$out" | grep -qE '^keeper ' &&
-            printf '%s\n' "$out" | grep -qE '^mail ' &&
-            ! printf '%s\n' "$out" | grep -qE '^(mouth|keeper|mail) +not installed' &&
-            printf '%s\n' "$out" | grep -qE '^speech +mlx-audio on'; then
+        if grep -qE '^mouth ' <<<"$out" &&
+            grep -qE '^keeper ' <<<"$out" &&
+            grep -qE '^mail ' <<<"$out" &&
+            ! grep -qE '^(mouth|keeper|mail) +(not installed|installed, NOT loaded)' <<<"$out" &&
+            grep -qE '^speech +mlx-audio on' <<<"$out"; then
             SPEECH_HERE=yes
         fi
     fi
@@ -590,6 +742,38 @@ check_speech() {
     else
         say "👂 Speech server and ears: $(missing missing)"
     fi
+}
+
+# On Linux there is the speech server alone. With no systemd for this account (a
+# container, say) nothing would keep it up, so its step is left out, not failed:
+# the steps after it do not need it.
+check_speech_linux() {
+    speech_serves && SPEECH_HERE=yes
+    if [[ "$SPEECH" == yes && "$SPEECH_HERE" == no ]] &&
+        ! systemctl --user show-environment >/dev/null 2>&1 </dev/null; then
+        SPEECH=no SPEECH_WHY="left out: no systemd here"
+    fi
+    if [[ "$SPEECH_HERE" == yes ]]; then
+        say "👂 Speech server: $(found found)"
+    elif [[ "$SPEECH" == no ]]; then
+        say "👂 Speech server: $(missing missing) ($SPEECH_WHY)"
+    else
+        say "👂 Speech server: $(missing missing)"
+    fi
+    if [[ "$CHECK" == yes ]]; then
+        check_row speech
+        check_speech_server
+    fi
+}
+
+# Whether the kit's speech server, or one it uses, serves the port: ears' own
+# word for it, which differs by system.
+speech_serves() {
+    local ears out want='^speech +mlx-audio on'
+    on_linux && want="^speech .* answers on :$SPEECH_PORT"
+    ears=$(find_tool ears) || return 1
+    out=$("$ears" services status 2>/dev/null </dev/null)
+    grep -qE "$want" <<<"$out"
 }
 
 # Under --check the one row is two. The ears services row is SPEECH_HERE, the
@@ -622,7 +806,7 @@ check_speech_server() {
     SERVER_MISSING=no
     local what="💬 Speech server on port $SPEECH_PORT" code=""
     if [[ "$SPEECH" == no ]]; then
-        say "$what: not checked (left out: --no-speech)"
+        say "$what: not checked ($SPEECH_WHY)"
         return 0
     fi
     if ! command -v curl >/dev/null 2>&1; then
@@ -690,7 +874,7 @@ full_command_name() {
 
 # The steps, in the order they run. Setup runs after everything it reads is in
 # place, and the mail hooks after setup, last.
-STEP_ORDER=(homebrew brewpath uv claude brewset kit plugins ears speech setup hooks)
+STEP_ORDER=(apt homebrew brewpath uv claude brewset kit plugins ears speech setup hooks)
 
 # Whether STEP is still to do on this Mac. plan() lists exactly these, and
 # --check reads a row as missing exactly when its step is here, so the doctor
@@ -698,6 +882,7 @@ STEP_ORDER=(homebrew brewpath uv claude brewset kit plugins ears speech setup ho
 # hooks step is never a --check row: the doctor's hooks row is (check_hooks).
 step_needed() {
     case "$1" in
+        apt) ((${#MISSING_APT[@]})) ;;
         homebrew) [[ "$BREW_STATE" == missing ]] ;;
         brewpath) [[ "$BREW_STATE" == offpath ]] && ! zprofile_has_brew ;;
         uv) [[ -z "$UV" ]] ;;
@@ -747,6 +932,13 @@ INDENT="         "
 list_step() {
     local f files=()
     case "$1" in
+        apt)
+            say "📥 $(join_and "${MISSING_APT[@]}"), with apt"
+            say "${INDENT}sudo apt-get update, then sudo apt-get install"
+            if [[ "$APT_RIGHT" == asks ]]; then
+                say "${INDENT}🔐 asks for your password: no other step uses sudo"
+            fi
+            ;;
         homebrew)
             say "🍺 Homebrew, with its own installer from brew.sh"
             say "${INDENT}it installs Apple's Command Line Tools"
@@ -791,12 +983,19 @@ list_step() {
         plugins) say "🧩 the plugins: claude plugin marketplace add, then install" ;;
         ears) say "🎤 ears install: the voice-activity model (2.3 MB)" ;;
         speech)
-            say "👂 the speech server and the ears: calls and hearing you"
-            say "${INDENT}about 2.9 GB, plus its 1.2 GB venv; the microphone asks once"
+            local ours="mlx-audio"
+            if on_linux; then
+                ours="the kit's own"
+                say "👂 the speech server: hearing and speaking, for phone calls"
+                say "${INDENT}about 0.8 GB, plus its 0.2 GB venv"
+            else
+                say "👂 the speech server and the ears: calls and hearing you"
+                say "${INDENT}about 2.9 GB, plus its 1.2 GB venv; the microphone asks once"
+            fi
             say "${INDENT}to skip it: --no-speech"
             if [[ -n "$PORT_HOLDER" ]]; then
                 say "${INDENT}port $SPEECH_PORT is held by $PORT_HOLDER:"
-                say "${INDENT}used if it is mlx-audio, else this step stops"
+                say "${INDENT}used if it is $ours, else this step stops"
             fi
             ;;
         setup) say "📝 sessionkit setup: your mail box, and you as operator" ;;
@@ -818,6 +1017,13 @@ REMEDY_MORE="      "
 
 remedy() {
     case "$1" in
+        apt)
+            if command -v apt-get >/dev/null 2>&1; then
+                say "${REMEDY}sudo apt-get ${APT_INSTALL[*]} $2"
+            else
+                say "${REMEDY}install it with this system's own package manager"
+            fi
+            ;;
         homebrew)
             # Two lines, joined by the backslash: the URL alone is 66 columns.
             say "${REMEDY}/bin/bash -c \"\$(curl -fsSL \\"
@@ -839,7 +1045,7 @@ remedy() {
         kit) say "${REMEDY}uv tool install --python $KIT_PYTHON sessionkit" ;;
         plugins)
             # As install_plugins: the marketplace is added only when it is not there.
-            if [[ -z "$CLAUDE" ]] || ! "$CLAUDE" plugin marketplace list 2>/dev/null </dev/null | grep -q "${MARKETPLACE%%/*}"; then
+            if [[ -z "$CLAUDE" ]] || ! grep -q "${MARKETPLACE%%/*}" <<<"$("$CLAUDE" plugin marketplace list 2>/dev/null </dev/null)"; then
                 say "${REMEDY}claude plugin marketplace add $MARKETPLACE"
             fi
             say "${REMEDY}claude plugin install $PLUGIN"
@@ -880,14 +1086,27 @@ print_list() {
     done
     local edits password
     if [[ "$SHELL_EDITS" == yes ]]; then edits="No other shell file changes"; else edits="No shell file changes"; fi
-    if has_step homebrew; then password="no other password"; else password="no password"; fi
-    say "   Disk: about $DISK_NEED_GB GB, measured for the whole list on a fresh Mac."
+    if has_step homebrew || { has_step apt && [[ "$APT_RIGHT" == asks ]]; }; then
+        password="no other password"
+    else
+        password="no password"
+    fi
+    if on_linux; then
+        say "   Disk: about $DISK_GB GB, measured for the whole list on a fresh Ubuntu."
+    else
+        say "   Disk: about $DISK_GB GB, measured for the whole list on a fresh Mac."
+    fi
     say "   $edits, and $password."
     say ""
 }
 
-# Said after the list when --no-speech leaves the speech server out.
+# Said after the list when the speech server is left out.
 print_speech_later() {
+    if on_linux; then
+        say "To take phone calls later, install the speech server (about 1 GB):"
+        say "    ears ${SPEECH_ARGV[*]}"
+        return 0
+    fi
     say "To hear you and take phone calls later, install the speech server"
     say "and the ears (about 4.1 GB):"
     say "    ears ${SPEECH_ARGV[*]}"
@@ -899,6 +1118,7 @@ warnings() {
 }
 
 warn_intel() {
+    on_linux && return 0
     if [[ "$ARCH_WORDS" != "Apple silicon" ]]; then
         say "🔶 An Intel Mac: Session Kit is tested on Apple silicon."
     fi
@@ -917,16 +1137,63 @@ warn_disk() {
     free_kb=$(df -k "$HOME" 2>/dev/null | awk 'NR == 2 {print $4}')
     if [[ "$free_kb" =~ ^[0-9]+$ ]]; then
         free_gb=$((free_kb / 1048576))
-        if ((free_gb < DISK_NEED_GB)); then
-            say "🔶 Free disk: $free_gb GB, and the list needs about $DISK_NEED_GB GB."
-            say "   A fresh Mac also downloads about 8 GB of its own."
+        if ((free_gb < DISK_GB)); then
+            say "🔶 Free disk: $free_gb GB, and the list needs about $DISK_GB GB."
+            on_linux || say "   A fresh Mac also downloads about 8 GB of its own."
         fi
     fi
 }
 
 # --- Refusals after the checks, before the question --------------------------
 
+# How apt gets its right: sudo -n says whether it would ask for a password, and
+# who may use sudo at all is told by the group, as Debian, Ubuntu and Fedora
+# name it. Asked only when apt has something to bring.
+read_apt_right() {
+    APT_RIGHT=none
+    has_step apt || return 0
+    if ! command -v apt-get >/dev/null 2>&1; then
+        APT_RIGHT=noapt
+    elif ! command -v sudo >/dev/null 2>&1; then
+        APT_RIGHT=none
+    elif sudo -n true >/dev/null 2>&1 </dev/null; then
+        APT_RIGHT=free
+    elif [[ " $(id -Gn 2>/dev/null) " =~ \ (sudo|admin|wheel)\  ]]; then
+        APT_RIGHT=asks
+    fi
+}
+
+refuse_apt() {
+    case "$APT_RIGHT" in
+        noapt)
+            say "🛑 This installer adds packages with apt-get, and there is none here."
+            say "Install these with this system's own package manager, then run this"
+            say "again (the names are Debian's):"
+            say "    ${MISSING_APT[*]}"
+            ;;
+        none)
+            say "🛑 I can't tell that this account may use sudo, and apt needs root."
+            say "As root, or with sudo if you do have it, run these two, then this again:"
+            say "    apt-get update"
+            say "    apt-get install -y ${MISSING_APT[*]}"
+            ;;
+        asks)
+            [[ "$YES" == yes ]] && ! tty_available || return 0
+            say "🛑 apt needs your password, and there is no terminal to ask at."
+            say "Run this in a terminal, or run these two first:"
+            say "    sudo apt-get update"
+            say "    sudo apt-get install -y ${MISSING_APT[*]}"
+            ;;
+        *) return 0 ;;
+    esac
+    return "$EXIT_REFUSED"
+}
+
 refuse_late() {
+    if has_step apt; then
+        refuse_apt
+        return
+    fi
     if has_step homebrew && [[ "$ADMIN" != yes ]]; then
         say "🛑 Homebrew's installer needs an administrator account:"
         say "ask one to install Homebrew, then run this again."
@@ -1026,6 +1293,39 @@ install_claude() {
     curl -fsSL "$CLAUDE_INSTALLER_URL" </dev/null | bash
 }
 
+# apt-get by sudo, and never a question of its own: sudo asks for the password at
+# the terminal, not on stdin. The words go by `env`, inside sudo, which drops
+# what it is given outside. needrestart only lists: it is not ours to restart
+# a service of his.
+apt_get() {
+    sudo env LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l \
+        apt-get -o "DPkg::Lock::Timeout=$APT_WAIT_S" "$@" </dev/null
+}
+
+# A fresh image has no package lists yet. While another apt reads them, update
+# fails at once: DPkg::Lock::Timeout is for the install alone, so this waits by
+# itself. Any other fault of update is not the end: one of his own sources may
+# be broken, and the lists that came are enough. The install says if not.
+install_apt() {
+    local start=$SECONDS out said=no
+    # Asked by itself, so a wrong password ends the step here.
+    sudo true </dev/null || return 1
+    while ! out=$(apt_get -qq update 2>&1); do
+        if [[ "$out" != *"Could not get lock"* ]]; then
+            say "$out"
+            break
+        fi
+        if ((SECONDS - start >= APT_WAIT_S)); then
+            say "$out"
+            return 1
+        fi
+        [[ "$said" == yes ]] || say "   another apt is at work: waiting for it, 5 minutes at most"
+        said=yes
+        sleep 3
+    done
+    apt_get "${APT_INSTALL[@]}" "${MISSING_APT[@]}"
+}
+
 install_brewset() {
     brew install "${MISSING_SET[@]}" </dev/null
 }
@@ -1035,7 +1335,7 @@ install_kit() {
 }
 
 install_plugins() {
-    if ! claude plugin marketplace list 2>/dev/null </dev/null | grep -q "${MARKETPLACE%%/*}"; then
+    if ! grep -q "${MARKETPLACE%%/*}" <<<"$(claude plugin marketplace list 2>/dev/null </dev/null)"; then
         claude plugin marketplace add "$MARKETPLACE" </dev/null || return $?
     fi
     claude plugin install "$PLUGIN" </dev/null
@@ -1082,7 +1382,7 @@ install_setup() {
 install_hooks() {
     local err rc mail_pager
     HOOKS_LEFT=yes
-    mail_pager=$(find_tool pager) || mail_pager=""
+    mail_pager=$(find_pager) || mail_pager=""
     if [[ -z "$mail_pager" ]]; then
         HOOKS_WHY="no pager on the PATH"
         return 0
@@ -1105,6 +1405,7 @@ install_hooks() {
 
 step_label() {
     case "$1" in
+        apt) say "📥|the system's packages|installing with apt|1. Prerequisites" ;;
         homebrew) say "🍺|Homebrew|installing (it asks for your password)|1. Prerequisites" ;;
         brewpath) say "🍺|Homebrew on your PATH|adding the line|1. Prerequisites" ;;
         uv) say "🐍|uv|installing|1. Prerequisites" ;;
@@ -1113,7 +1414,7 @@ step_label() {
         kit) say "📦|Session Kit|installing|2. Install the kit" ;;
         plugins) say "🧩|the plugins|installing|3. Install the plugins" ;;
         ears) say "🎤|ears install|fetching the model|2. Install the kit" ;;
-        speech) say "👂|the speech server and the ears|installing|5. Hearing and speaking" ;;
+        speech) say "👂|the $SPEECH_WHAT|installing|5. Hearing and speaking" ;;
         setup) say "📝|sessionkit setup|running|2. Install the kit" ;;
         hooks) say "📬|the mail hooks|turning on|4. First checks" ;;
     esac
@@ -1153,6 +1454,10 @@ run_step() {
         say "🛑 ${RED}$name failed (exit $rc).${RESET}"
         say "Nothing after it was installed."
         say "What was installed stays: run this again and it picks up from here."
+        if on_linux && [[ "$step" == speech ]]; then
+            say "If it said \"macOS only\", the kit is from before it had this. First:"
+            say "    uv tool upgrade sessionkit"
+        fi
         say "To do this step by hand, see INSTALL.md section $section, at:"
         say "    $REPO_URL"
     fi
@@ -1206,7 +1511,13 @@ end_screen() {
     say "  plugins load at start."
     say "- Then start your first session:"
     say "    $LAUNCH_CMD"
-    if [[ "$SPEECH" == no && "$SPEECH_HERE" == no ]]; then
+    say "- To write to it and call it, from the VoiceMode or the Delta Chat app:"
+    say "    sessionphone setup --name Claude"
+    say "  Each step there names the next one."
+    if on_linux && [[ "$SPEECH" == no && "$SPEECH_HERE" == no ]]; then
+        say "- To take phone calls, install the speech server (about 1 GB):"
+        say "    ears ${SPEECH_ARGV[*]}"
+    elif [[ "$SPEECH" == no && "$SPEECH_HERE" == no ]]; then
         say "- To hear you and take phone calls, install the speech server and"
         say "  the ears (about 4.1 GB):"
         say "    ears ${SPEECH_ARGV[*]}"
@@ -1217,7 +1528,9 @@ end_screen() {
         say "  ($HOOKS_WHY):"
         print_hooks_by_hand
     fi
-    if [[ -n "$PORT_HOLDER" ]] && ! port_is_ours; then
+    # Asked after the steps, so a holder the speech step adopted reads as its own;
+    # a foreign holder, or no ears, does not.
+    if [[ -n "$PORT_HOLDER" ]] && ! speech_serves; then
         say "- Port $SPEECH_PORT was held by $PORT_HOLDER before this ran."
         say "  Check what serves it:"
         say "    ears services status"
@@ -1256,20 +1569,12 @@ print_setup_left() {
     return 0
 }
 
-# The kit's own speech server holds the port when ears says mlx-audio serves
-# it: the server the speech step adopts. Read after the steps, so a holder the
-# speech step adopted reads as its own; a foreign holder, or no ears, does not.
-port_is_ours() {
-    local ears out
-    ears=$(find_tool ears) || return 1
-    out=$("$ears" services status 2>/dev/null </dev/null)
-    grep -qE '^speech +mlx-audio on' <<<"$out"
-}
-
 nothing_to_do() {
     say "✅ ${BOLD}Nothing to install: Session Kit is all here.${RESET}"
     say "To upgrade the kit:"
     say "    uv tool upgrade sessionkit"
+    # The server has a venv of its own, which the kit's upgrade does not touch.
+    on_linux && [[ "$SPEECH_HERE" == yes ]] && say "    ears ${SPEECH_ARGV[*]}"
     if [[ "$SPEECH" == no && "$SPEECH_HERE" == no ]]; then
         print_speech_later
     fi
@@ -1291,8 +1596,14 @@ print_hooks_by_hand() {
 front() {
     say "✨ ${BOLD}Let's install Session Kit!${RESET} ✨"
     say ""
-    say "This is the fast track. It checks this Mac, lists what it will install, and"
-    say "asks you before it installs anything. To run it without the question:"
+    if on_linux; then
+        say "This is the fast track. It checks this computer, lists what it will"
+        say "install, and asks you before it installs anything. To run it without"
+        say "the question:"
+    else
+        say "This is the fast track. It checks this Mac, lists what it will install, and"
+        say "asks you before it installs anything. To run it without the question:"
+    fi
     say "    curl -fsSL $SCRIPT_URL | bash -s -- --yes"
     say "To do it step by step instead, by hand: INSTALL.md, at"
     say "    $REPO_URL"
@@ -1314,7 +1625,7 @@ on_interrupt() {
 # --- --check: the doctor --------------------------------------------------------
 
 check_front() {
-    say "🩺 ${BOLD}Checking this Mac (read-only): nothing is installed${RESET}"
+    say "🩺 ${BOLD}Checking $THIS (read-only): nothing is installed${RESET}"
     say ""
 }
 
@@ -1351,6 +1662,7 @@ main() {
     parse_args "$@"
     setup_colors
     trap on_interrupt INT
+    read_system
     if [[ "$CHECK" == yes ]]; then
         check_front
         refuse_early
@@ -1362,6 +1674,7 @@ main() {
     refuse_early
     check_all
     plan
+    read_apt_right
     if ((${#STEPS[@]} == 0)); then
         nothing_to_do
         exit "$EXIT_OK"

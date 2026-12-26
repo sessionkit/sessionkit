@@ -45,10 +45,11 @@ SELF_URL = re.compile(
 )
 SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:", re.IGNORECASE)
 # Emoji and pictographs: the emoji blocks, dingbats, misc symbols and arrows
-# used as emoji, regional indicators, keycaps and the variation selector.
+# used as emoji, keycaps and the variation selector. Regional indicators
+# (U+1F1E6-1F1FF) fall inside U+1F000-1FAFF, so they need no range of their own.
 EMOJI = re.compile(
     "[\U0001F000-\U0001FAFF\U00002600-\U000027BF\U00002B00-\U00002BFF"
-    "\U0001F1E6-\U0001F1FF\U00002300-\U000023FF\U0000FE0F\U000020E3\U0000200D]"
+    "\U00002300-\U000023FF\U0000FE0F\U000020E3\U0000200D]"
 )
 
 

@@ -9,6 +9,25 @@ stamps this file.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+
+### Added
+
+- The one-line installer takes Ubuntu 24.04, with a speech server that needs no
+  graphics card.
+
+### Changed
+
+- The installer says how much disk it takes: about 10 GB. It said 8.
+- The kit now brings the other five packages at 0.5.0 or later.
+
+### Fixed
+
+- `sessionkit doctor` said "nothing is missing" when a job was not loaded.
+- The installer could say a plugin was missing when it was there.
+- A second run of the installer said that setup was not done when it was.
+- The uninstall page's lines for speech files printed an error on a Mac.
+
 ## [0.4.0] - 2026-11-15
 
 - The kit puts `sessionvoice-web` on the PATH, beside sessionvoice's other
@@ -165,6 +184,7 @@ stamps this file.
   failed on the root `CLAUDE.md`, which is export-ignored and never ships.
   With no `claude` on the PATH it exits 2 and says so. The pre-public
   checklist's item 10 now names `make validate`.
+
 ### Fixed
 
 - A release refused for an existing tag no longer leaves the tree dirty.
@@ -283,6 +303,7 @@ stamps this file.
 - The overview page no longer says the kit's plugin does not load. It gives
   the README's three install lines, the rest of what you need, and says to
   start an agent with `session start`.
+
 ### Known issues
 
 - sessionphone: an agent can add a guest to a live call by mail without asking the caller (alpha). It goes off by default, with a setting, in the next release. Any process running as the same OS user can also speak into, or listen to, a live call.

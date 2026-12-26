@@ -732,7 +732,7 @@ def test_the_family_reads_import_at_the_locked_versions(module, names, dist, wor
 
 def test_not_macos_passes_exit_3_through_and_adds_no_rows(mac, monkeypatch):
     all_here(mac)
-    mac.flag("os", "Linux")
+    mac.flag("os", "FreeBSD")
     d = doctor(mac, monkeypatch)
     assert d.rc == 3, d.out
     assert "🩺 And what the installer does not check:" not in d.out

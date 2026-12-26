@@ -2817,6 +2817,13 @@ def test_the_waiting_line_names_the_agent_given(rig: Rig) -> None:
     ]
 
 
+def test_on_linux_the_waiting_line_names_no_step_that_would_refuse(monkeypatch) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    line = setup_mod.wake_waiting_line("claude")
+    assert line.startswith("Wake seat 'claude' added:")
+    assert "ears" not in line and "Here, write to it or call it." in line
+
+
 def test_no_wake_seat_added_asks_no_services_status(rig: Rig) -> None:
     """A refusal promises nothing, so there is nothing to measure."""
     rig.box(STRANGER)

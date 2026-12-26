@@ -671,7 +671,7 @@ three folders and found the 2.7 GB still there.
   ```bash
   hub=$(realpath "${HOME:?}/.cache/huggingface/hub")
   for m in mlx-community--parakeet-tdt-0.6b-v3 mlx-community--Kokoro-82M-bf16 prince-canuma--Kokoro-82M; do
-    find "${hub:?}/models--${m:?}" -type l -exec realpath {} + | grep "^${hub:?}/blobs/" | while read -r b; do rm -f "${b:?}"; done
+    find "${hub:?}/models--${m:?}" -type l -exec realpath -q {} + | grep "^${hub:?}/blobs/" | while read -r b; do rm -f "${b:?}"; done
     rm -rf "${hub:?}/models--${m:?}"
   done
   find "${hub:?}/blobs" -mindepth 1 -type d -empty -delete

@@ -2,9 +2,9 @@
 
 docs/family-docs-changelog.md rules that every user-visible
 change gets a CHANGELOG bullet, and that every egg label (the ready tag's
-message) carries exactly one of two lines, verbatim. These tests keep the
-item beside the Keep a Changelog item, keep both lines verbatim, and keep its
-Check command accepting those two lines and nothing near them.
+message) carries exactly one of three lines, verbatim. These tests keep the
+item beside the Keep a Changelog item, keep all three lines verbatim, and keep
+its Check command accepting those three lines and nothing near them.
 """
 
 from __future__ import annotations
@@ -17,7 +17,11 @@ CONVENTIONS, needs_conventions = family_doc("docs/family-docs-changelog.md")
 
 pytestmark = needs_conventions
 
-LINES = ["Changelog: yes", "Changelog: none, no user-visible change"]
+LINES = [
+    "Changelog: yes",
+    "Changelog: none",
+    "Changelog: none, no user-visible change",
+]
 
 
 def _items() -> list[str]:
@@ -85,7 +89,8 @@ def test_check_refuses_near_misses() -> None:
     pattern = _check_pattern()
     for line in (
         "Changelog: no",
-        "Changelog: none",
+        "Changelog: none.",
+        "Changelog: none, ",
         "Changelog: Yes",
         "changelog: yes",
         "Changelog: yes, see CHANGELOG.md",

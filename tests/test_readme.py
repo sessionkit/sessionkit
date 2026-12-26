@@ -141,9 +141,9 @@ def test_the_hooks_step_turns_the_hooks_on_in_any_mail_json(tmp_path, before):
     assert mail_settings.read(env).hooks is True
     got = json.loads(once)
     if before is None:
-        # No file: sessionmail's own template, with the hooks on. The verb
-        # also stamps the host it made the file on, a key the template lacks.
-        want = json.loads(mail_settings.template())
+        # No file: what sessionmail seeds a new one with, with the hooks on.
+        # The verb also stamps the host it made the file on.
+        want = json.loads(mail_settings.seed())
         got.pop("host", None)
     else:
         want = json.loads(before)
@@ -914,10 +914,10 @@ def test_install_doc_no_longer_waits_for_the_release():
     flat = " ".join(kit.split())
     # The floor is pyproject's (tests/test_doc_figures.py ties the two); the
     # PyPI read stays labelled with the release it ran on.
-    assert ("The kit asks for 0.4.0 or later of each of the five packages it needs: "
+    assert ("The kit asks for 0.5.0 or later of each of the five packages it needs: "
             "sessionmail, sessionphone, sessiontools, sessionview and sessionvoice.") in flat
     assert ("**MEASURED** (read-only against PyPI, when the kit asked for 0.3.2): the five "
-            "were on PyPI, each at 0.3.2. Not yet measured at 0.4.0.") in flat
+            "were on PyPI, each at 0.3.2. Not yet measured at 0.5.0.") in flat
     # 0.3.0: four sessionview verbs run instead of answering --help, so the
     # doc no longer says every --help answers, and names the four.
     assert "and every `--help` answers" not in flat
@@ -1153,9 +1153,9 @@ def test_install_doc_names_the_homebrew_command():
 
 def test_install_doc_disk_line_matches_the_measured_install():
     prereqs = _install_section(1)
-    assert "About 10 GB" not in prereqs
+    assert "About 8 GB free disk" not in prereqs
     assert "By parts: at least 2.1 GB free disk" in " ".join(prereqs.split())
-    assert "About 8 GB free disk for everything the installer lists" in prereqs
+    assert "About 10 GB free disk for everything the installer lists" in prereqs
 
 
 # SK-88 (0.2.1): section 1's kit figure agrees with section 2's measured size.

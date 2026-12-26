@@ -54,7 +54,8 @@ Every command answers `--help`. Commands, services and folders:
 ## Requirements
 
 - [x] macOS on Apple silicon (tested on an M5 MacBook Air, 16 GB, macOS 27)
-- [ ] Linux (preliminary testing; no install steps yet)
+- [ ] Linux (preliminary: the installer runs on Ubuntu 24.04, a speech server
+      for phone calls included)
 - [ ] WSL
 - [ ] Windows
 
@@ -63,9 +64,10 @@ You need:
 - [Homebrew][brew]
 - [uv][uv]
 - [Claude Code][claude-code]
-- About 8 GB of free disk
+- About 10 GB of free disk
 
-The installer adds any of the first three that are missing.
+The installer adds any of the first three that are missing. On Ubuntu, `apt`
+takes Homebrew's place, and the disk is about 4 GB.
 
 ## Installation
 
@@ -112,7 +114,7 @@ to see the command).
 
 ## Status
 
-Alpha, 0.4.0. A new release most Sundays. [Known gaps][gaps] · Licence
+Alpha, 0.5.0. A new release most Sundays. [Known gaps][gaps] · Licence
 [AGPL-3.0][licence].
 
 [voicemode]: https://voicemode.dev

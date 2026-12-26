@@ -164,6 +164,7 @@ def test_yes_with_no_terminal_refuses_when_homebrew_must_ask_a_password(mac: Fak
     assert r.installs == []
 
 
+@pytest.mark.needs_host
 def test_homebrew_missing_and_no_administrator_refuses(mac: FakeMac):
     mac.flag("not_admin")
     r = mac.run_tty(answers=("y",))
@@ -177,6 +178,7 @@ def test_homebrew_missing_and_no_administrator_refuses(mac: FakeMac):
 # --- The question ----------------------------------------------------------------
 
 
+@pytest.mark.needs_host
 def test_answer_no_installs_nothing(mac: FakeMac):
     r = mac.run_tty(answers=("n",))
     assert r.rc == 4, r.out
@@ -184,6 +186,7 @@ def test_answer_no_installs_nothing(mac: FakeMac):
     assert r.installs == []
 
 
+@pytest.mark.needs_host
 def test_only_probes_run_before_the_question(mac: FakeMac):
     r = mac.run_tty(answers=("n",))
     assert r.at_prompt is not None
@@ -191,6 +194,7 @@ def test_only_probes_run_before_the_question(mac: FakeMac):
     assert [c for c in r.at_prompt if INSTALL_VERB.match(c)] == []
 
 
+@pytest.mark.needs_host
 def test_bare_enter_installs_everything_and_homebrew_gets_the_terminal(mac: FakeMac):
     r = mac.run_tty(answers=("",))
     assert r.rc == 0, r.out
@@ -208,6 +212,7 @@ def test_bare_enter_installs_everything_and_homebrew_gets_the_terminal(mac: Fake
     assert "✅ Session Kit is installed." in r.out
 
 
+@pytest.mark.needs_host
 def test_an_answer_it_cannot_read_asks_again(mac: FakeMac):
     r = mac.run_tty(answers=("maybe", "No"))
     assert r.rc == 4, r.out
@@ -221,7 +226,10 @@ def test_the_confirm_and_speech_defaults_are_one_constant_each():
     assert re.findall(r"^SPEECH_ARGV=\((.+)\)$", SOURCE, re.MULTILINE) == [
         "services install --agent claude"
     ]
-    assert "--only speech" not in SOURCE
+    assert re.findall(r"^LINUX_SPEECH_ARGV=\((.+)\)$", SOURCE, re.MULTILINE) == [
+        "services install --only speech"
+    ]
+    assert SOURCE.count("--only speech") == 1
 
 
 # --- A re-run --------------------------------------------------------------------
@@ -343,7 +351,7 @@ def test_homebrew_off_the_path_is_listed_written_once_and_not_again(mac: FakeMac
     [
         ("uid", "0", {}, "🛑 Run this as yourself, without sudo."),
         (None, "", {"SUDO_USER": "someone"}, "🛑 Run this as yourself, without sudo."),
-        ("os", "Linux", {}, "🛑 Session Kit's installer is for macOS."),
+        ("os", "FreeBSD", {}, "🛑 Session Kit's installer is for macOS and Linux."),
     ],
 )
 def test_refused_before_the_checks(mac: FakeMac, flag, content, env, line):
@@ -355,6 +363,15 @@ def test_refused_before_the_checks(mac: FakeMac, flag, content, env, line):
     assert line in r.out
     assert "🔍" not in r.out
     assert r.installs == []
+
+
+def test_setup_is_done_also_in_the_terminal_that_installed_it(mac: FakeMac):
+    """The kit is there and its folder is not on this terminal's PATH yet."""
+    mac.everything().local_bin_on_path = False
+    r = mac.run("--check")
+    assert "you as operator): done" in r.out, r.out
+    assert "not done" not in r.out
+    assert "sessionkit setup" not in mac.run("--dry-run").out
 
 
 def test_an_unknown_flag_is_usage(mac: FakeMac):
@@ -397,6 +414,7 @@ def test_no_color_and_a_plain_pipe_print_no_escape_codes(mac: FakeMac):
     assert "\x1b[" not in r.out
 
 
+@pytest.mark.needs_host
 def test_colour_on_a_terminal_unless_no_color(mac: FakeMac):
     mac.everything()
     plain = mac.run_tty()  # NO_COLOR=1, as every run here
@@ -609,7 +627,7 @@ def test_setup_that_leaves_mail_steps_is_a_success_that_names_them(mac: FakeMac)
         "    sessionkit setup\n"
     )
     assert bullet in end
-    assert end.count("\n- ") == 5  # the four every install shows, and this one
+    assert end.count("\n- ") == 6  # the five every install shows, and this one
     # SK-272: the end screen never runs setup's dry run again.
     after = r.calls[r.calls.index("sessionkit setup") :]
     assert "sessionkit setup --dry-run" not in after
@@ -703,6 +721,12 @@ def test_the_steps_left_are_one_dash_each(mac: FakeMac):
     ) in end
 
 
+#: The end screen's last step: the way to the app, whose commands name the next.
+PHONE_STEP = ("- To write to it and call it, from the VoiceMode or the Delta Chat app:\n"
+              "    sessionphone setup --name Claude\n"
+              "  Each step there names the next one.\n")
+
+
 def test_session_start_is_said_once_and_no_mkdir(mac: FakeMac):
     # Setup's "To hear Delta messages, start Claude with:
     # session start" above "Session Kit is installed" repeated the last step;
@@ -713,7 +737,7 @@ def test_session_start_is_said_once_and_no_mkdir(mac: FakeMac):
     assert "To hear Delta messages" not in r.out
     assert r.out.count("session start") == 1
     end = r.out.split("✅ Session Kit is installed.")[1]
-    assert end.endswith("- Then start your first session:\n    session start\n")
+    assert end.endswith("- Then start your first session:\n    session start\n" + PHONE_STEP)
     assert "mkdir" not in r.out
     assert "~/work" not in r.out
     assert "Left for you" not in r.out
@@ -739,7 +763,7 @@ def test_the_launch_step_is_named_when_setup_is_not_in_the_run(
     r = mac.run("--yes")
     assert "sessionkit setup: running" not in r.out  # not in this run
     end = _end(r)
-    assert end.endswith("- Then start your first session:\n    session start\n")
+    assert end.endswith("- Then start your first session:\n    session start\n" + PHONE_STEP)
 
 
 def test_session_start_is_said_once_when_setup_leaves_steps(mac: FakeMac):
@@ -799,6 +823,7 @@ def test_a_failed_step_stops_there_and_names_its_section(mac: FakeMac):
 # --- The mail hooks (SK-236) -----------------------------------------------------
 
 
+@pytest.mark.needs_host
 def test_the_plan_lists_the_hooks_step_last_before_the_one_question(mac: FakeMac):
     r = mac.run_tty(answers=("n",))
     assert r.rc == 4, r.out
@@ -824,7 +849,7 @@ def test_a_fresh_install_turns_the_hooks_on_with_sessionmails_verb(mac: FakeMac)
     assert "📬 the mail hooks: done (" in r.out
     end = r.out.split("✅ Session Kit is installed.")[1]
     assert "mail hooks" not in end
-    assert end.count("\n- ") == 4
+    assert end.count("\n- ") == 5
 
 
 @pytest.mark.parametrize("rc", ["2", "3"])
@@ -1394,6 +1419,16 @@ def test_the_speech_server_is_asked_on_its_port_not_read_off_the_stt_line(
     assert PROBE in r.calls
 
 
+def test_jobs_that_launchd_does_not_have_are_missing(mac: FakeMac):
+    # A user who never logged in at the screen: the files are there, no job is.
+    mac.everything()
+    mac.flag("jobs_not_loaded")
+    r = mac.run("--check")
+    assert r.rc == 1, r.out
+    assert f"{EARS_ROW}: missing" in r.out
+    assert "Nothing to install" not in mac.run("--dry-run").out
+
+
 def test_a_silent_server_fails_the_check_though_the_installer_has_nothing_to_do(
     mac: FakeMac,
 ):
@@ -1497,7 +1532,7 @@ def test_check_with_yes_is_usage(mac: FakeMac, args):
     ("flag", "content", "line"),
     [
         ("uid", "0", "🛑 Run this as yourself, without sudo."),
-        ("os", "Linux", "🛑 Session Kit's installer is for macOS."),
+        ("os", "FreeBSD", "🛑 Session Kit's installer is for macOS and Linux."),
     ],
 )
 def test_check_cannot_check_here_exits_3(mac: FakeMac, flag, content, line):
@@ -1550,7 +1585,7 @@ def test_the_static_read_sees_the_lines_that_once_wrapped():
         t.endswith("👂 the speech server and the ears: calls and hearing you")
         for t in lines
     )
-    assert any(t.startswith("   Disk: about 8 GB") for t in lines)
+    assert any(t.startswith("   Disk: about 10 GB") for t in lines)
 
 
 def test_an_expansion_with_no_bound_fails_the_static_read():
@@ -1732,10 +1767,10 @@ RUNS = {
         lambda m: _all_here_but(m, "speech", "speech_serving"),
         lambda m: m.run("--check"),
     ),
-    "not macOS": (lambda m: (m.flag("os", "Linux"), m)[1], lambda m: m.run()),
+    "not macOS": (lambda m: (m.flag("os", "FreeBSD"), m)[1], lambda m: m.run()),
     "as root": (lambda m: (m.flag("uid", "0"), m)[1], lambda m: m.run()),
     "check, not macOS": (
-        lambda m: (m.flag("os", "Linux"), m)[1],
+        lambda m: (m.flag("os", "FreeBSD"), m)[1],
         lambda m: m.run("--check"),
     ),
 }
@@ -1750,7 +1785,21 @@ CHILD_OUTPUT = re.compile(
 )
 
 
-@pytest.mark.parametrize("name", list(RUNS))
+# These three runs open a pty, which the worker fence refuses.
+_PTY_RUNS = {
+    "Homebrew installed at the terminal",
+    "answer no, after one it cannot read",
+    "not an administrator",
+}
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param(n, marks=pytest.mark.needs_host) if n in _PTY_RUNS else n
+        for n in RUNS
+    ],
+)
 def test_every_line_a_run_prints_fits_in_76_columns(mac: FakeMac, name: str):
     dress, run = RUNS[name]
     dress(mac)
@@ -1797,11 +1846,17 @@ def test_the_last_line_calls_main():
     assert SOURCE.rstrip("\n").splitlines()[-1] == 'main "$@"'
 
 
-def test_sudo_is_only_ever_words_never_run():
-    for n, line in enumerate(SOURCE.splitlines(), 1):
+def test_sudo_is_only_ever_words_never_run_but_for_apt_on_linux():
+    # tests/test_install_linux.py runs these three; no Mac reaches them.
+    apt = re.compile(
+        r"^(read_apt_right|apt_get|install_apt)\(\) \{\n.*?^\}\n",
+        re.MULTILINE | re.DOTALL,
+    )
+    assert len(apt.findall(SOURCE)) == 3
+    for n, line in enumerate(apt.sub("", SOURCE).splitlines(), 1):
         if "sudo" not in line:
             continue
-        code = line.strip()
+        code = re.sub(r"^\w+\) ", "", line.strip())
         assert code.startswith(("#", "say ", 'say "')) or "SUDO_USER" in code, (n, line)
 
 
