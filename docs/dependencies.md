@@ -37,7 +37,7 @@ The Python packages are the kit's own and settled, and they bring their own:
 
 - [sessionmail][pkg-mail] 0.5.0 or later: `message`, `pager`, `memory`.
 - [sessiontools][pkg-tools] 0.5.0 or later: `session`.
-- [sessionphone][pkg-phone] 0.5.0 or later, with its `media` extra, which
+- [sessionphone][pkg-phone] 0.5.1 or later, with its `media` extra, which
   the bot, the calls and `sessionphone web` need.
 - [sessionview][pkg-view] 0.5.0 or later: `sessionview`. Its helpers are verbs
   of it, and an older one runs `sessionview-messages`, which the kit no longer

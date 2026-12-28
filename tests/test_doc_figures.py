@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 from _ruled_deps import FAMILY
 from packaging.requirements import Requirement
+from packaging.version import Version
 
 ROOT = Path(__file__).resolve().parent.parent
 INSTALL_DOC = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
@@ -54,6 +55,15 @@ def family_floors(dependencies: list[str]) -> dict[str, str]:
     return floors
 
 
+def one_release(floors: dict[str, str]) -> str:
+    """The release the family is floored at: the lowest of its floors. A fix may
+    floor one package at a later patch of that same release, never at another."""
+    low = min(floors.values(), key=Version)
+    for name, floor in floors.items():
+        assert Version(floor).release[:2] == Version(low).release[:2], f"{name} {floor}, family {low}"
+    return low
+
+
 def stated_floors(doc: str) -> list[str]:
     return FLOOR_SENTENCE.findall(_flat(doc))
 
@@ -65,11 +75,23 @@ def stated_disk(doc: str) -> list[str]:
 def test_pyproject_floors_the_whole_family_at_one_release():
     floors = family_floors(PYPROJECT["project"]["dependencies"])
     assert sorted(floors) == sorted(FAMILY)
-    assert len(set(floors.values())) == 1, floors
+    assert one_release(floors) in floors.values()
+
+
+def test_install_names_each_package_floored_above_the_family():
+    floors = family_floors(PYPROJECT["project"]["dependencies"])
+    above = {name: floor for name, floor in floors.items() if floor != one_release(floors)}
+    assert re.findall(r"Of (\w+) it asks for ([0-9.]+[0-9])\.", _flat(_section(2))) == sorted(above.items())
+
+
+def test_a_package_floored_at_another_release_fails():
+    floors = family_floors(PYPROJECT["project"]["dependencies"])
+    with pytest.raises(AssertionError, match="sessionview 0.6.0, family 0.5.0"):
+        one_release({**floors, "sessionview": "0.6.0"})
 
 
 def test_install_states_the_family_floor_pyproject_asks_for():
-    (floor,) = set(family_floors(PYPROJECT["project"]["dependencies"]).values())
+    floor = one_release(family_floors(PYPROJECT["project"]["dependencies"]))
     assert stated_floors(_section(2)) == [floor]
     # Once, and only in section 2: a second copy is a second place to drift.
     assert stated_floors(INSTALL_DOC) == [floor]
@@ -87,10 +109,13 @@ def test_the_floor_tie_fails_when_pyproject_moves_alone(step):
     # bump starts from the floor pyproject.toml holds today, so a release
     # that moves both files together leaves this test standing.
     deps = PYPROJECT["project"]["dependencies"]
-    (floor,) = set(family_floors(deps).values())
-    bumped = next_releases(floor)[step]
-    moved = [d.replace(f">={floor}", f">={bumped}") for d in deps]
-    (moved_floor,) = set(family_floors(moved).values())
+    floors = family_floors(deps)
+    bumped = next_releases(one_release(floors))[step]
+    moved = []
+    for spec in deps:
+        low = floors.get(Requirement(spec).name)
+        moved.append(spec.replace(f">={low}", f">={bumped}") if low else spec)
+    moved_floor = one_release(family_floors(moved))
     assert moved_floor == bumped
     assert stated_floors(_section(2)) != [moved_floor]
 

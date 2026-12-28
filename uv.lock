@@ -1350,7 +1350,7 @@ wheels = [
 
 [[package]]
 name = "sessionkit"
-version = "0.5.0"
+version = "0.5.1"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
@@ -1372,7 +1372,7 @@ dev = [
 requires-dist = [
     { name = "click", specifier = ">=8.1" },
     { name = "sessionmail", specifier = ">=0.5.0" },
-    { name = "sessionphone", extras = ["media"], specifier = ">=0.5.0" },
+    { name = "sessionphone", extras = ["media"], specifier = ">=0.5.1" },
     { name = "sessiontools", specifier = ">=0.5.0" },
     { name = "sessionview", specifier = ">=0.5.0" },
     { name = "sessionvoice", extras = ["capture"], specifier = ">=0.5.0" },
@@ -1397,14 +1397,14 @@ dependencies = [
     { name = "pymdown-extensions" },
     { name = "sessiontools" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b4/1f/e38e1f988aa69f30b7936bd867ad641e66b45966b363c220b1e6b6645ca6/sessionmail-0.5.0.tar.gz", hash = "sha256:60dbfe70d10aeeb6800afdf36b43cc6e7c766dbc4a77e8d4fe5ed8876901fdb8", size = 831620 }
+sdist = { url = "https://files.pythonhosted.org/packages/b4/1f/e38e1f988aa69f30b7936bd867ad641e66b45966b363c220b1e6b6645ca6/sessionmail-0.5.0.tar.gz", hash = "sha256:60dbfe70d10aeeb6800afdf36b43cc6e7c766dbc4a77e8d4fe5ed8876901fdb8", size = 831620, upload-time = "2026-12-27T04:05:45.325Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f1/02/1bf4408830b5710361cf49f554c22f5ab1bfbaf2f05f7939a1cb54894888/sessionmail-0.5.0-py3-none-any.whl", hash = "sha256:620b60ef441701d756bab081fa07e1b0c074177511fdbfd8cf97023bb7f240d9", size = 877168 },
+    { url = "https://files.pythonhosted.org/packages/f1/02/1bf4408830b5710361cf49f554c22f5ab1bfbaf2f05f7939a1cb54894888/sessionmail-0.5.0-py3-none-any.whl", hash = "sha256:620b60ef441701d756bab081fa07e1b0c074177511fdbfd8cf97023bb7f240d9", size = 877168, upload-time = "2026-12-27T04:05:42.473Z" },
 ]
 
 [[package]]
 name = "sessionphone"
-version = "0.5.0"
+version = "0.5.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -1412,9 +1412,9 @@ dependencies = [
     { name = "deltachat-rpc-server" },
     { name = "segno" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f0/7e/8a187a7aee308d72560e51b7102602358e59158a2b11acce72de9dc9f393/sessionphone-0.5.0.tar.gz", hash = "sha256:75111f9b08ef24f76b7e9c50a65231ad3ed4fac4a2ea51678366f0b47b646e90", size = 694261 }
+sdist = { url = "https://files.pythonhosted.org/packages/08/2c/c15aadf90c813cde9384420fec425de3ec2879fc1b805f56374942ac0ee4/sessionphone-0.5.1.tar.gz", hash = "sha256:ef5d0867a17f483833e4a200e3512ba32207516e9fbeb2e5e5640a1772bd6810", size = 695547 }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/22/e5/dee099774fda3cc781e8fe6857a5fb2f4d65bd7cafa7935792a056aa8f6d/sessionphone-0.5.0-py3-none-any.whl", hash = "sha256:f3261062b6be7149d46c778186f5be3854cf7ce7c82e58268e7dccb1dc4cf5a9", size = 680886 },
+    { url = "https://files.pythonhosted.org/packages/dd/5c/6eae97b13d24844ffcb250ca99e06dc2d9814e4aaca9c71d0d88dce70249/sessionphone-0.5.1-py3-none-any.whl", hash = "sha256:a5701aa64db4050a6fe3fbeb44ef279fe320f29f4f1e63be7d8280e14e632126", size = 681987 },
 ]
 
 [package.optional-dependencies]
@@ -1436,18 +1436,18 @@ dependencies = [
     { name = "jsonschema" },
     { name = "pyyaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a3/5f/a643b4157533f550401730ba1635de6dbe953e1085b50395426eb9420110/sessiontools-0.5.0.tar.gz", hash = "sha256:ca480abade0eaa4fdd84f922792981abd98a3fa3e4546de2c85cd141fe1df05e", size = 775840 }
+sdist = { url = "https://files.pythonhosted.org/packages/a3/5f/a643b4157533f550401730ba1635de6dbe953e1085b50395426eb9420110/sessiontools-0.5.0.tar.gz", hash = "sha256:ca480abade0eaa4fdd84f922792981abd98a3fa3e4546de2c85cd141fe1df05e", size = 775840, upload-time = "2026-12-27T04:05:51.259Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f3/be/40657256a7d817d4232084e78861df5672996a8a1554edbadbf0ea395514/sessiontools-0.5.0-py3-none-any.whl", hash = "sha256:ec763d6fae51d76e90780016b55e6c2f56333523f234412704e9fc40617f741e", size = 856663 },
+    { url = "https://files.pythonhosted.org/packages/f3/be/40657256a7d817d4232084e78861df5672996a8a1554edbadbf0ea395514/sessiontools-0.5.0-py3-none-any.whl", hash = "sha256:ec763d6fae51d76e90780016b55e6c2f56333523f234412704e9fc40617f741e", size = 856663, upload-time = "2026-12-27T04:05:49.136Z" },
 ]
 
 [[package]]
 name = "sessionview"
 version = "0.5.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/04/ec/e32cef02a001152dc75bde1c43822a6632a16cd04adbf5dd7d9a434bdb90/sessionview-0.5.0.tar.gz", hash = "sha256:9667ddf02493df68e7aedab6c38c506c7bb7c9a69471f3ebc887281ef150aabf", size = 2433687 }
+sdist = { url = "https://files.pythonhosted.org/packages/04/ec/e32cef02a001152dc75bde1c43822a6632a16cd04adbf5dd7d9a434bdb90/sessionview-0.5.0.tar.gz", hash = "sha256:9667ddf02493df68e7aedab6c38c506c7bb7c9a69471f3ebc887281ef150aabf", size = 2433687, upload-time = "2026-12-27T04:06:02.074Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/01/80/481fdb4e45f3ee414eb0ccd07e9ea4c9c528b111c9c0fc0dbdd1239769df/sessionview-0.5.0-py3-none-any.whl", hash = "sha256:6643ea4adb00aa0becc6ce30a99e1fd26aeea2c0cd21ef0ed2d92e389416f50a", size = 2326970 },
+    { url = "https://files.pythonhosted.org/packages/01/80/481fdb4e45f3ee414eb0ccd07e9ea4c9c528b111c9c0fc0dbdd1239769df/sessionview-0.5.0-py3-none-any.whl", hash = "sha256:6643ea4adb00aa0becc6ce30a99e1fd26aeea2c0cd21ef0ed2d92e389416f50a", size = 2326970, upload-time = "2026-12-27T04:06:00.034Z" },
 ]
 
 [[package]]
@@ -1461,9 +1461,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "sounddevice" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/31/6b/ed7060c3fae851ee5c32f7f23854c133923e78c698e08f2f4826075fa948/sessionvoice-0.5.0.tar.gz", hash = "sha256:bdd6ac801bea840c05d669323a3641a621a9e63398197fd3adaca9f4467b5cbd", size = 1986949 }
+sdist = { url = "https://files.pythonhosted.org/packages/31/6b/ed7060c3fae851ee5c32f7f23854c133923e78c698e08f2f4826075fa948/sessionvoice-0.5.0.tar.gz", hash = "sha256:bdd6ac801bea840c05d669323a3641a621a9e63398197fd3adaca9f4467b5cbd", size = 1986949, upload-time = "2026-12-27T04:06:07.432Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/39/39/ef53ec969600d8f9594330d057f73c2cb78163d52bc7d01dce260da55aab/sessionvoice-0.5.0-py3-none-any.whl", hash = "sha256:e9c7784dd2ced147180e57ce3944a2ecedf4d971221eef10ff8f17e06ebd7f8b", size = 1193057 },
+    { url = "https://files.pythonhosted.org/packages/39/39/ef53ec969600d8f9594330d057f73c2cb78163d52bc7d01dce260da55aab/sessionvoice-0.5.0-py3-none-any.whl", hash = "sha256:e9c7784dd2ced147180e57ce3944a2ecedf4d971221eef10ff8f17e06ebd7f8b", size = 1193057, upload-time = "2026-12-27T04:06:05.547Z" },
 ]
 
 [package.optional-dependencies]

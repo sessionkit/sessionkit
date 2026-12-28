@@ -9,6 +9,24 @@ stamps this file.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-28
+
+### Changed
+
+- The kit now needs sessionphone 0.5.1 or later. The other four stay at 0.5.0 or
+  later.
+
+### Fixed
+
+- A message from somebody you haven't let in now says so to your agent: it
+  starts with NOT LET IN. Before, it could pass for yours.
+- A tap in an app says the same. From a chat request you haven't accepted, no
+  tap arrives at all. Your own taps in a group say it too, until you list the
+  group: `sessionphone channels add NAME chat:ID`.
+- Upgrade if your agent has a phone line: `uv tool upgrade sessionkit`, then
+  `sessionphone bot install`. A bot that is already running keeps the old
+  version until then.
+
 ## [0.5.0] - 2026-12-27
 
 ### Added
