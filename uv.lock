@@ -1350,7 +1350,7 @@ wheels = [
 
 [[package]]
 name = "sessionkit"
-version = "0.5.1"
+version = "0.5.2"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
@@ -1371,8 +1371,8 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "click", specifier = ">=8.1" },
-    { name = "sessionmail", specifier = ">=0.5.0" },
-    { name = "sessionphone", extras = ["media"], specifier = ">=0.5.1" },
+    { name = "sessionmail", specifier = ">=0.5.1" },
+    { name = "sessionphone", extras = ["media"], specifier = ">=0.5.2" },
     { name = "sessiontools", specifier = ">=0.5.0" },
     { name = "sessionview", specifier = ">=0.5.0" },
     { name = "sessionvoice", extras = ["capture"], specifier = ">=0.5.0" },
@@ -1387,7 +1387,7 @@ dev = [
 
 [[package]]
 name = "sessionmail"
-version = "0.5.0"
+version = "0.5.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -1397,14 +1397,14 @@ dependencies = [
     { name = "pymdown-extensions" },
     { name = "sessiontools" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b4/1f/e38e1f988aa69f30b7936bd867ad641e66b45966b363c220b1e6b6645ca6/sessionmail-0.5.0.tar.gz", hash = "sha256:60dbfe70d10aeeb6800afdf36b43cc6e7c766dbc4a77e8d4fe5ed8876901fdb8", size = 831620, upload-time = "2026-12-27T04:05:45.325Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/31/99/b6b225172d6167a9aed4ab6017d5520b109be019c425b09a75a4630d524a/sessionmail-0.5.1.tar.gz", hash = "sha256:d946246839903cafc15d90701986bc048a96e239f6ff5eb73314408e5ecdd23c", size = 834347 }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f1/02/1bf4408830b5710361cf49f554c22f5ab1bfbaf2f05f7939a1cb54894888/sessionmail-0.5.0-py3-none-any.whl", hash = "sha256:620b60ef441701d756bab081fa07e1b0c074177511fdbfd8cf97023bb7f240d9", size = 877168, upload-time = "2026-12-27T04:05:42.473Z" },
+    { url = "https://files.pythonhosted.org/packages/e5/5b/07cbfa8f511c1b4fd6cd1fad55343c1c6a06d0179abb17ee80500092ee5a/sessionmail-0.5.1-py3-none-any.whl", hash = "sha256:5e03672463c006efa49121b2495977e6227e673df20b9019ab7d84414693c750", size = 879908 },
 ]
 
 [[package]]
 name = "sessionphone"
-version = "0.5.1"
+version = "0.5.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -1412,9 +1412,9 @@ dependencies = [
     { name = "deltachat-rpc-server" },
     { name = "segno" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/08/2c/c15aadf90c813cde9384420fec425de3ec2879fc1b805f56374942ac0ee4/sessionphone-0.5.1.tar.gz", hash = "sha256:ef5d0867a17f483833e4a200e3512ba32207516e9fbeb2e5e5640a1772bd6810", size = 695547 }
+sdist = { url = "https://files.pythonhosted.org/packages/e0/e8/f07c1865cb830abe5a64eca9507ed51eba126d87ddc30cfc094ac732c8bb/sessionphone-0.5.2.tar.gz", hash = "sha256:901e1adf28a0d811768f0cb23c80388e819d82e8d10ed90a98595b9ee9a6eabc", size = 696641 }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/dd/5c/6eae97b13d24844ffcb250ca99e06dc2d9814e4aaca9c71d0d88dce70249/sessionphone-0.5.1-py3-none-any.whl", hash = "sha256:a5701aa64db4050a6fe3fbeb44ef279fe320f29f4f1e63be7d8280e14e632126", size = 681987 },
+    { url = "https://files.pythonhosted.org/packages/91/5b/854649d29078f54284e120a1b312dc3e19b541f9f4e745bbc0967c195425/sessionphone-0.5.2-py3-none-any.whl", hash = "sha256:6136d72eeb605f89ea99fefac3ce980d89a8ec5c4216b89c4769b22c025ea0c1", size = 683115 },
 ]
 
 [package.optional-dependencies]

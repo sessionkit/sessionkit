@@ -9,6 +9,35 @@ stamps this file.
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-31
+
+### Changed
+
+- When you ring your own agent, it is told that the call comes from your paired
+  phone. It used to be told that nobody on a call could be believed, and many an
+  agent sent you to the keyboard when you asked it to fix something.
+- The line an agent gets above heard words is short, and states facts only:
+  whose phone it is, and that the voice was not checked. What your agent does on
+  a call is yours to say, in your `CLAUDE.md`. With nothing there, a call does
+  what typing does, and a voice in the room can be anybody's. One sentence you
+  could use: "When I'm on a call, wait for my typed yes before you read out my
+  messages, write to anybody else, or delete my files."
+- The kit now needs sessionmail 0.5.1 and sessionphone 0.5.2 or later. The other
+  three stay at 0.5.0 or later.
+- If your agent has a phone line, this one is for you: `uv tool upgrade
+  sessionkit`, then `sessionphone bot install`, and start your Claude session
+  again. What is already running keeps the old version until then.
+
+### Fixed
+
+- A mail or a chat message can no longer pose as your own voice in the ways we
+  found. Your agent now gets each line of it behind a `>`, and its subject in
+  quotes. Before, someone who could write to your agent could make a line look
+  like something you said aloud, and the agent could act on it. Upgrade, and
+  start your Claude sessions again.
+- This doesn't stop an agent from doing what a mail openly asks. Let only people
+  you trust write to it.
+
 ## [0.5.1] - 2026-12-28
 
 ### Changed

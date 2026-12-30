@@ -114,7 +114,7 @@ to see the command).
 
 ## Status
 
-Alpha, 0.5.1. A new release most Sundays. [Known gaps][gaps] · Licence
+Alpha, 0.5.2. A new release most Sundays. [Known gaps][gaps] · Licence
 [AGPL-3.0][licence].
 
 [voicemode]: https://voicemode.dev

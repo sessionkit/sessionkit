@@ -16,9 +16,9 @@ The ruling: a kit install is the whole family, phone calls included.
   `session path agent --config --json`. That verb ships in sessiontools
   0.3.3, below the floor; with a sessiontools that lacks it, setup writes
   no agent file and says so.
-- All five are floored at 0.5.0 or later, sessionphone at 0.5.1 (Mike, 28 Dec
-  2026: a small version with that fix alone): the family is released together,
-  and an older copy of one package beside the others splits its state
+- All five are floored at 0.5.0 or later, sessionmail at 0.5.1 and sessionphone
+  at 0.5.2, for the owner's words on a call want both: the family is released
+  together, and an older copy of one package beside the others splits its state
   between the old and new folders.
 - sessionview from 0.4.0 has its helpers as verbs (`sessionview
   config|session|messages`), and the kit links `sessionview` alone. An
@@ -60,9 +60,9 @@ from packaging.utils import canonicalize_name
 
 # The family: released together, floored together, one Claude plugin each.
 FAMILY_RULED = (
-    "sessionmail>=0.5.0",
+    "sessionmail>=0.5.1",
     "sessiontools>=0.5.0",
-    "sessionphone[media]>=0.5.1",
+    "sessionphone[media]>=0.5.2",
     "sessionview>=0.5.0",
     "sessionvoice[capture]>=0.5.0",
 )

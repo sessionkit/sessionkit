@@ -162,7 +162,7 @@ uv cache, each line run on a fresh `--python 3.14` install, read in the tool's
 - `uv tool upgrade` has no `--refresh` on uv 0.13.4: it refuses that flag, exit 2.
 
 The kit asks for 0.5.0 or later of each of the five packages it needs: sessionmail,
-sessionphone, sessiontools, sessionview and sessionvoice. Of sessionphone it asks for 0.5.1. **MEASURED** (read-only against
+sessionphone, sessiontools, sessionview and sessionvoice. Of sessionmail it asks for 0.5.1. Of sessionphone it asks for 0.5.2. **MEASURED** (read-only against
 PyPI, when the kit asked for 0.3.2): the five were on PyPI, each at 0.3.2. Not yet
 measured at 0.5.0. This line installs the kit, its
 five packages and settled, the Settings app, 63 packages in all, and 13 commands on your
